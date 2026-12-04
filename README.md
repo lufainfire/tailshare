@@ -66,6 +66,37 @@ PORT=8080 npm start
   short text and share it; the receiving device can tap to copy.
 - **Live sync** — all connected devices see new items appear immediately via
   WebSocket, no refresh needed.
+- **Installable on Android** — tailshare is a Progressive Web App: install it
+  from Chrome on your phone for a home-screen icon, its own window, and the
+  ability to share straight into it from any app's share sheet. See below.
+
+## Installing the Android app (PWA)
+
+Chrome on Android can install tailshare like a native app and register it as
+a **share target**, so sharing a photo, file, or link from any app (Photos,
+Files, Chrome, etc.) can send it straight into tailshare. Both of these
+require a secure (HTTPS) origin — plain `http://<tailscale-ip>:PORT` is
+enough for everyday file/text transfer, but not for installing or for
+share-to.
+
+1. **Enable Tailscale HTTPS certificates** for your tailnet, once, in the
+   [admin console](https://login.tailscale.com/admin/dns) under *HTTPS
+   Certificates*.
+2. **Expose tailshare over HTTPS** on your computer:
+   ```bash
+   tailscale serve --bg --https=443 http://localhost:5390
+   ```
+   This serves tailshare at `https://<your-machine-name>.<your-tailnet>.ts.net`
+   to every device on your tailnet, with a certificate your phone already
+   trusts — no port number needed. Run `tailscale serve status` to confirm,
+   and `tailscale serve --https=443 off` to stop it later.
+3. On your **Pixel 9**, open that `https://…ts.net` address in Chrome (the
+   "Connect a device" panel in the app shows it, with a QR code, once
+   `tailscale serve` is running).
+4. Tap **"Install app"** in tailshare's header (or Chrome's menu → *Add to
+   Home screen* / *Install app*).
+5. From now on, sharing something from any app → **tailshare** sends it
+   straight to your computer.
 
 ## Security notes
 
@@ -74,6 +105,11 @@ access control (only devices on your tailnet can reach it) as the trust
 boundary. Don't expose the port outside your tailnet (e.g. don't forward it
 through your router), and don't run it on a device you share with people you
 don't want accessing your transferred files.
+
+`tailscale serve` (used above for HTTPS) only serves tailshare to your own
+tailnet, same as the plain HTTP address — it does **not** expose it to the
+public internet. That would require Tailscale's separate `funnel` feature,
+which this setup does not use or need.
 
 ## License
 

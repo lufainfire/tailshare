@@ -4,14 +4,21 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>tailshare</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><text y=%2224%22 font-size=%2224%22>📡</text></svg>" />
+<meta name="theme-color" content="#0f1115" />
+<meta name="description" content="Send files, folders, and passcodes between your devices over Tailscale" />
+<link rel="manifest" href="/manifest.json" />
+<link rel="icon" href="/icons/icon-192.png" />
+<link rel="apple-touch-icon" href="/icons/icon-192.png" />
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="wrap">
     <header>
       <h1><span class="logo">📡</span> tailshare</h1>
-      <button id="connectBtn" class="ghost-btn" type="button">Connect a device</button>
+      <div class="header-actions">
+        <button id="installBtn" class="ghost-btn hidden" type="button">Install app</button>
+        <button id="connectBtn" class="ghost-btn" type="button">Connect a device</button>
+      </div>
     </header>
 
     <section id="connectPanel" class="panel connect-panel hidden">

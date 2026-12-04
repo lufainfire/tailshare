@@ -51,6 +51,11 @@ header {
   margin-bottom: 18px;
 }
 
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
 h1 {
   font-size: 1.3rem;
   margin: 0;
@@ -123,13 +128,22 @@ h2 { font-size: 1rem; margin: 0; color: var(--text); }
 }
 
 .addr-row {
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.addr-row-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  background: var(--surface-2);
-  border-radius: 10px;
-  padding: 10px 12px;
+}
+
+.addr-note {
+  margin: 6px 0 0;
+  font-size: 0.76rem;
+  line-height: 1.4;
 }
 
 .addr-row a {

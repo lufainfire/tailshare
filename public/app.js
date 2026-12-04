@@ -16,6 +16,7 @@
   const addrList = document.getElementById('addrList');
   const qrWrap = document.getElementById('qrWrap');
   const toast = document.getElementById('toast');
+  const installBtn = document.getElementById('installBtn');
 
   const itemsById = new Map();
 
@@ -353,23 +354,31 @@
     if (isHidden && !addrList.childElementCount) {
       try {
         const res = await fetch('/api/connect-info');
-        const { port, addresses } = await res.json();
+        const { addresses } = await res.json();
         addrList.innerHTML = '';
-        const list = addresses.length ? addresses : [{ label: 'Local', ip: location.hostname }];
+        const list = addresses.length ? addresses : [{ label: 'Local', url: location.origin }];
         let primaryUrl = null;
-        for (const { label, ip } of list) {
-          const url = `http://${ip}:${port}`;
+        for (const { label, url, note } of list) {
           if (!primaryUrl) primaryUrl = url;
           const row = document.createElement('div');
           row.className = 'addr-row';
+          const top = document.createElement('div');
+          top.className = 'addr-row-top';
           const span = document.createElement('span');
           span.className = 'addr-label';
           span.textContent = label;
           const a = document.createElement('a');
           a.href = url;
           a.textContent = url;
-          row.appendChild(span);
-          row.appendChild(a);
+          top.appendChild(span);
+          top.appendChild(a);
+          row.appendChild(top);
+          if (note) {
+            const noteEl = document.createElement('p');
+            noteEl.className = 'hint addr-note';
+            noteEl.textContent = note;
+            row.appendChild(noteEl);
+          }
           addrList.appendChild(row);
         }
         if (primaryUrl) {
@@ -385,6 +394,30 @@
         addrList.innerHTML = '<p class="hint">Could not detect network address.</p>';
       }
     }
+  };
+
+  // ---- installable PWA support ----
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch((err) => console.warn('SW registration failed', err));
+  }
+
+  let deferredInstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    installBtn.classList.remove('hidden');
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    installBtn.classList.add('hidden');
+    showToast('Installed — find tailshare on your home screen');
+  });
+  installBtn.onclick = async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    installBtn.classList.add('hidden');
   };
 
   loadItems();
