@@ -98,6 +98,42 @@ share-to.
 5. From now on, sharing something from any app → **tailshare** sends it
    straight to your computer.
 
+## Native Android app (APK)
+
+There's also a real native Android app in [`android/`](android/) — a Kotlin
+app (not the PWA above) that wraps the web UI in a WebView and additionally
+registers as a native **share target**, so Android's share sheet can send
+files/text to tailshare without needing HTTPS or a PWA install at all.
+
+### Building the APK
+
+Requires a JDK (17+) and the Android SDK (command-line tools are enough —
+Android Studio isn't required).
+
+```bash
+cd android
+./gradlew assembleDebug
+```
+
+The debug APK is produced at
+`android/app/build/outputs/apk/debug/app-debug.apk`.
+
+### Installing it on your phone
+
+Easiest path: run the tailshare server, upload the APK as a file (e.g. drag
+it onto the web UI, or `curl -F "files=@app-debug.apk" http://localhost:5390/api/files`),
+then open tailshare on your phone and download it from the item list. Tap
+the downloaded file to install — Android will prompt to allow installing
+from that source (e.g. Chrome or Files) the first time.
+
+On first launch, the app asks for your tailshare server's address (the same
+`http://100.x.y.z:5390` Tailscale address the server prints on startup — no
+HTTPS needed for the native app). After that, any app's share sheet →
+**tailshare** sends straight to your computer.
+
+This is a debug build (unsigned release-wise, self-signed debug key) meant
+for sideloading on your own device — it isn't intended for the Play Store.
+
 ## Security notes
 
 This app has **no authentication** — it relies on Tailscale's network-level

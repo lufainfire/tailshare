@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">tailshare</string>
+    <string name="menu_change_server">Change server</string>
+    <string name="menu_reload">Reload</string>
+    <string name="dialog_server_title">tailshare server address</string>
+    <string name="dialog_server_hint">http://100.x.y.z:5390</string>
+    <string name="dialog_server_message">Enter the Tailscale address shown when you run the tailshare server on your computer.</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="error_no_server">Set a server address first by opening tailshare and tapping “Change server”.</string>
+    <string name="error_invalid_server">Please enter a valid http(s):// address.</string>
+    <string name="share_sending">Sending to tailshare…</string>
+    <string name="share_success">Sent to tailshare</string>
+    <string name="share_failure">Failed to send: %1$s</string>
+</resources>
