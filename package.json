@@ -1,0 +1,19 @@
+{
+  "name": "tailshare",
+  "version": "1.0.0",
+  "description": "Transfer files, folders, and passcodes between your devices over Tailscale",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "archiver": "^7.0.1",
+    "express": "^4.21.2",
+    "multer": "^2.0.1",
+    "nanoid": "^3.3.8",
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.0"
+  }
+}
