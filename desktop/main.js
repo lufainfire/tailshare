@@ -119,29 +119,53 @@ function createPopup() {
   return win;
 }
 
+// On a multi-monitor Hyprland setup, the tray icon (and so the cursor, right
+// after clicking it) can sit on a completely different monitor than the one
+// the user is actually working on — e.g. a panel pinned to a laptop's built-in
+// screen while every workspace they use lives on an external monitor. Ask
+// Hyprland directly which monitor currently has focus, so the popup shows up
+// where the user is actually looking instead of wherever the icon happens to be.
+function getHyprlandFocusedDisplay() {
+  if (!process.env.HYPRLAND_INSTANCE_SIGNATURE) return null;
+  try {
+    const out = require('child_process').execFileSync('hyprctl', ['monitors', '-j'], { timeout: 1000 });
+    const monitors = JSON.parse(out.toString());
+    const focused = monitors.find((m) => m.focused);
+    if (!focused) return null;
+    const point = { x: focused.x + 1, y: focused.y + 1 };
+    return screen.getDisplayNearestPoint(point);
+  } catch {
+    return null;
+  }
+}
+
 function positionPopupNearTray(win, trayBounds) {
   const { width, height } = win.getBounds();
+  const margin = 16;
 
-  // Linux tray implementations (AppIndicator/KDE StatusNotifierItem) commonly
-  // don't report real icon bounds — tray.getBounds() comes back all zeros.
-  // Anchor to the cursor (where the click just happened) instead in that case.
-  const anchor = trayBounds.width > 0 && trayBounds.height > 0
-    ? { x: trayBounds.x + trayBounds.width / 2, y: trayBounds.y + trayBounds.height, isCursor: false }
-    : { ...screen.getCursorScreenPoint(), isCursor: true };
-
-  const display = screen.getDisplayNearestPoint(anchor);
-  let x = Math.round(anchor.x - width / 2);
-  let y = Math.round(anchor.isCursor ? anchor.y + 12 : anchor.y);
-
-  // On platforms where the tray sits at the bottom of the screen (common on
-  // some Linux panels), show the popup above the icon instead of below.
-  if (anchor.y > display.workArea.y + display.workArea.height / 2) {
-    y = Math.round(anchor.y - height - (anchor.isCursor ? 12 : 0));
+  // Real tray icon bounds (macOS/Windows) — anchor directly below/above it.
+  if (trayBounds.width > 0 && trayBounds.height > 0) {
+    const anchor = { x: trayBounds.x + trayBounds.width / 2, y: trayBounds.y + trayBounds.height };
+    const display = screen.getDisplayNearestPoint(anchor);
+    let x = Math.round(anchor.x - width / 2);
+    let y = Math.round(anchor.y);
+    if (anchor.y > display.workArea.y + display.workArea.height / 2) {
+      y = Math.round(anchor.y - height - trayBounds.height);
+    }
+    x = Math.max(display.workArea.x, Math.min(x, display.workArea.x + display.workArea.width - width));
+    y = Math.max(display.workArea.y, Math.min(y, display.workArea.y + display.workArea.height - height));
+    win.setPosition(x, y, false);
+    return;
   }
 
-  x = Math.max(display.workArea.x, Math.min(x, display.workArea.x + display.workArea.width - width));
-  y = Math.max(display.workArea.y, Math.min(y, display.workArea.y + display.workArea.height - height));
-  win.setPosition(x, y, false);
+  // No real bounds (Linux/AppIndicator): show in the top-right corner of
+  // whichever display currently has focus — a fixed, predictable spot,
+  // rather than guessing from cursor position (unreliable across monitors
+  // here) or the tray icon's own monitor (which may not be the one in use).
+  const display = getHyprlandFocusedDisplay() || screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  const x = display.workArea.x + display.workArea.width - width - margin;
+  const y = display.workArea.y + margin;
+  win.setPosition(Math.round(x), Math.round(y), false);
 }
 
 function togglePopup() {

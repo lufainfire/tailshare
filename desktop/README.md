@@ -68,6 +68,16 @@ explicit float rule — on Hyprland, for example:
 windowrulev2 = float, class:^(tailshare-tray)$
 ```
 
+### Multi-monitor placement
+
+On Linux, the popup doesn't try to anchor near the tray icon's own monitor
+(if your panel/tray lives on a screen you're not actively using, cursor
+position right after clicking it isn't a reliable signal of where you're
+looking — verified this directly on a laptop+external-monitor setup). On
+Hyprland it asks `hyprctl` which monitor currently has focus and shows the
+popup in that monitor's top-right corner; on other Linux desktops it falls
+back to the display nearest your cursor.
+
 ## Packaging into an installable app
 
 This currently runs in "dev mode" (`npm start` / `electron .`), which is
