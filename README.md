@@ -77,6 +77,8 @@ tailshare web        # open the web UI in your default browser
 tailshare down       # stop it
 tailshare restart
 tailshare logs       # tail -f its log
+tailshare tray        # start the menu bar / system tray app (see below)
+tailshare tray-down   # stop it
 ```
 
 `up` and `show` print a QR code right in the terminal for the Android app's
@@ -186,9 +188,17 @@ for sideloading on your own device — it isn't intended for the Play Store.
 
 There's also a small desktop tray app in [`desktop/`](desktop/) — click its
 icon for a popup with the pairing QR code and a one-click "Open in
-browser," instead of a terminal. See [`desktop/README.md`](desktop/README.md)
-for setup (NixOS needs one extra step; other platforms are just
-`npm install && npm start`).
+browser," instead of a terminal. It runs in dev mode (no packaged
+installer) since that's simpler to set up and keep updated than
+maintaining signed installers for three OSes.
+
+```bash
+tailshare tray        # installs its dependencies on first run, then starts it
+tailshare tray-down    # stop it
+```
+
+See [`desktop/README.md`](desktop/README.md) for what the icon does and a
+NixOS-specific note (other platforms need nothing extra).
 
 ## Security notes
 

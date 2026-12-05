@@ -20,11 +20,17 @@ STATE_DIR="${TAILSHARE_STATE_DIR:-$HOME/.local/state/tailshare}"
 # with (or kill) a differently-ported instance's tracked pid.
 PID_FILE="$STATE_DIR/tailshare-$PORT.pid"
 LOG_FILE="$STATE_DIR/tailshare-$PORT.log"
+TRAY_PID_FILE="$STATE_DIR/tailshare-tray.pid"
+TRAY_LOG_FILE="$STATE_DIR/tailshare-tray.log"
 
 mkdir -p "$STATE_DIR"
 
 is_running() {
   [[ -f "$PID_FILE" ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null
+}
+
+tray_is_running() {
+  [[ -f "$TRAY_PID_FILE" ]] && kill -0 "$(cat "$TRAY_PID_FILE")" 2>/dev/null
 }
 
 # Echoes the primary pairing address (the same one the web UI's "Pair a
@@ -198,6 +204,46 @@ cmd_web() {
   open_in_browser "$url"
 }
 
+cmd_tray() {
+  local desktop_dir="$APP_DIR/desktop"
+  if tray_is_running; then
+    echo "tailshare tray is already running (pid $(cat "$TRAY_PID_FILE"))."
+    return 0
+  fi
+  if [[ ! -d "$desktop_dir/node_modules" ]]; then
+    echo "Installing tray app dependencies (one-time)..."
+    (cd "$desktop_dir" && npm install)
+  fi
+
+  rm -f "$TRAY_PID_FILE"
+  if [[ -f /etc/NIXOS ]]; then
+    ( cd "$desktop_dir" && exec ./run-nixos.sh ) > "$TRAY_LOG_FILE" 2>&1 &
+  else
+    # Resolve and exec the real electron binary directly, not the
+    # node_modules/.bin wrapper — that wrapper spawns the real binary as a
+    # *child* rather than exec-replacing itself, which would make the pid
+    # we capture below point at the wrapper instead of the real app.
+    local electron_bin
+    electron_bin="$(cd "$desktop_dir" && node -e "console.log(require('electron'))")"
+    ( cd "$desktop_dir" && exec "$electron_bin" . ) > "$TRAY_LOG_FILE" 2>&1 &
+  fi
+  disown
+  echo $! > "$TRAY_PID_FILE"
+  echo "tailshare tray started — look for its icon in your menu bar / system tray."
+  echo "Logs: $TRAY_LOG_FILE"
+}
+
+cmd_tray_down() {
+  if ! tray_is_running; then
+    echo "tailshare tray is not running."
+    rm -f "$TRAY_PID_FILE"
+    return 0
+  fi
+  kill "$(cat "$TRAY_PID_FILE")" 2>/dev/null || true
+  rm -f "$TRAY_PID_FILE"
+  echo "tailshare tray stopped."
+}
+
 case "${1:-}" in
   up) cmd_up ;;
   down) cmd_down ;;
@@ -206,8 +252,10 @@ case "${1:-}" in
   logs) cmd_logs ;;
   show) cmd_show ;;
   web) cmd_web ;;
+  tray) cmd_tray ;;
+  tray-down) cmd_tray_down ;;
   *)
-    echo "Usage: tailshare {up|down|restart|status|logs|show|web}"
+    echo "Usage: tailshare {up|down|restart|status|logs|show|web|tray|tray-down}"
     exit 1
     ;;
 esac

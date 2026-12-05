@@ -40,4 +40,9 @@ fi
 export LD_LIBRARY_PATH="$SHIM_DIR:$(IFS=:; echo "${lib_paths[*]}")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 cd "$SCRIPT_DIR"
-exec ./node_modules/.bin/electron . "$@"
+# Resolve and exec the real electron binary directly, not the node_modules/.bin
+# wrapper — that wrapper spawns the real binary as a *child* rather than
+# exec-replacing itself, which would make any pid captured from this script
+# (e.g. by `tailshare tray`) point at the wrapper instead of the real app.
+ELECTRON_BIN="$(node -e "console.log(require('electron'))")"
+exec "$ELECTRON_BIN" . "$@"

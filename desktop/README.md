@@ -11,6 +11,18 @@ control the same running instance.
 
 ## Running it
 
+Easiest path — from anywhere, via the CLI:
+
+```bash
+tailshare tray        # installs dependencies on first run, then starts it
+tailshare tray-down    # stop it
+```
+
+This picks the right launch method for your platform automatically
+(including the NixOS wrapper below).
+
+Or run it directly:
+
 ```bash
 cd desktop
 npm install
@@ -25,7 +37,8 @@ on the standard paths. Use the included wrapper instead of `npm start`:
 ```
 
 (First run takes a little longer while it fetches the needed libraries via
-`nix build`; it caches like any other nix build after that.)
+`nix build`; it caches like any other nix build after that. `tailshare tray`
+detects NixOS and uses this automatically.)
 
 ## What the tray icon does
 
