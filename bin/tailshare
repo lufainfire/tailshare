@@ -27,12 +27,12 @@ is_running() {
   [[ -f "$PID_FILE" ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null
 }
 
-# Prints a scannable terminal QR code for the primary pairing address (the
-# same one the web UI's "Pair a device" panel shows first).
-print_pairing_qr() {
+# Echoes the primary pairing address (the same one the web UI's "Pair a
+# device" panel shows first) on stdout, or nothing + a message on stderr.
+get_primary_url() {
   local info primary_url
   info="$(curl -fs "http://localhost:$PORT/api/connect-info" 2>/dev/null)" || {
-    echo "Could not reach tailshare on port $PORT to fetch an address." >&2
+    echo "Could not reach tailshare on port $PORT." >&2
     return 1
   }
   primary_url="$(echo "$info" | node -e '
@@ -44,13 +44,37 @@ print_pairing_qr() {
     });
   ')"
   if [[ -z "$primary_url" ]]; then
-    echo "Could not determine an address to show a QR code for." >&2
+    echo "Could not determine an address." >&2
     return 1
   fi
+  echo "$primary_url"
+}
+
+# Prints a scannable terminal QR code for the primary pairing address.
+print_pairing_qr() {
+  local primary_url
+  primary_url="$(get_primary_url)" || return 1
   echo ""
   echo "Scan this on your phone to open tailshare at: $primary_url"
   echo ""
   node "$APP_DIR/bin/print-qr.js" "$primary_url"
+}
+
+# Opens the primary pairing address in the system's default browser.
+open_in_browser() {
+  local url="$1"
+  if command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "$url" >/dev/null 2>&1 &
+  elif command -v open >/dev/null 2>&1; then
+    open "$url"
+  elif command -v wslview >/dev/null 2>&1; then
+    wslview "$url"
+  elif command -v cmd.exe >/dev/null 2>&1; then
+    cmd.exe /c start "" "$url" >/dev/null 2>&1
+  else
+    echo "Don't know how to open a browser on this platform — open manually: $url" >&2
+    return 1
+  fi
 }
 
 cmd_up() {
@@ -163,6 +187,17 @@ cmd_show() {
   print_pairing_qr
 }
 
+cmd_web() {
+  if ! is_running; then
+    echo "tailshare is not running. Start it first: tailshare up" >&2
+    return 1
+  fi
+  local url
+  url="$(get_primary_url)" || return 1
+  echo "Opening $url ..."
+  open_in_browser "$url"
+}
+
 case "${1:-}" in
   up) cmd_up ;;
   down) cmd_down ;;
@@ -170,8 +205,9 @@ case "${1:-}" in
   status) cmd_status ;;
   logs) cmd_logs ;;
   show) cmd_show ;;
+  web) cmd_web ;;
   *)
-    echo "Usage: tailshare {up|down|restart|status|logs|show}"
+    echo "Usage: tailshare {up|down|restart|status|logs|show|web}"
     exit 1
     ;;
 esac

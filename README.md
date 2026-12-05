@@ -73,6 +73,7 @@ ln -s "$(pwd)/bin/tailshare" ~/.local/bin/tailshare   # once, make sure ~/.local
 tailshare up        # start it in the background (and show a QR code to pair a device)
 tailshare status     # check if it's running + show its addresses
 tailshare show       # show the pairing QR code again, any time
+tailshare web        # open the web UI in your default browser
 tailshare down       # stop it
 tailshare restart
 tailshare logs       # tail -f its log
