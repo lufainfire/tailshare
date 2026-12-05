@@ -124,6 +124,13 @@ function createPopup() {
   if (process.platform !== 'linux') {
     win.on('blur', () => win.hide());
   }
+  // If the window is ever actually closed/destroyed — rather than just
+  // hidden, e.g. via a window manager's close/kill action — drop our
+  // reference so togglePopup() recreates a fresh one next time instead of
+  // calling methods on a destroyed BrowserWindow (which throws).
+  win.on('closed', () => {
+    if (popup === win) popup = null;
+  });
   return win;
 }
 
@@ -177,7 +184,7 @@ function positionPopupNearTray(win, trayBounds) {
 }
 
 function togglePopup() {
-  if (!popup) popup = createPopup();
+  if (!popup || popup.isDestroyed()) popup = createPopup();
   if (popup.isVisible()) {
     popup.hide();
     return;
