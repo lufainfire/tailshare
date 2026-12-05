@@ -42,9 +42,15 @@ detects NixOS and uses this automatically.)
 
 ## What the tray icon does
 
-- **Left click**: toggle the popup (QR code, pairing address, "Open in
-  browser", server status with a start/stop toggle, and a quit link).
-- **Right click**: a small menu with "Open tailshare" and "Quit".
+**On macOS and Windows**, left click toggles the popup (QR code, pairing
+address, "Open in browser", server status with a start/stop toggle, and a
+quit link); right click shows a small menu.
+
+**On Linux**, any click shows a menu instead — AppIndicator (the protocol
+Electron uses for Linux tray icons, what shows up in GNOME/KDE/Waybar's
+tray) has no separate "click" signal at all, by design; it only supports
+showing a menu, regardless of which mouse button you use. Pick **"Show
+pairing QR"** from that menu to get the same popup.
 
 Quitting the tray app does **not** stop the tailshare server if it was
 already running — they're managed independently, same as the CLI's

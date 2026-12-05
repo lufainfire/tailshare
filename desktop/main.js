@@ -153,6 +153,10 @@ function togglePopup() {
 function buildContextMenu() {
   return Menu.buildFromTemplate([
     {
+      label: 'Show pairing QR',
+      click: () => togglePopup(),
+    },
+    {
       label: 'Open tailshare',
       click: async () => {
         const state = await getState();
@@ -180,8 +184,18 @@ app.whenReady().then(() => {
 
   tray = new Tray(icon);
   tray.setToolTip('tailshare');
-  tray.on('click', togglePopup);
-  tray.on('right-click', () => tray.popUpContextMenu(buildContextMenu()));
+
+  // Linux tray icons go through AppIndicator (libayatana-appindicator),
+  // whose spec has no separate "click" signal at all — unlike macOS/Windows,
+  // it only supports showing a menu, on any click. A persistent context
+  // menu is the only reliable way to interact with the icon there, so
+  // "click"/"right-click" go unused and would silently never fire.
+  if (process.platform === 'linux') {
+    tray.setContextMenu(buildContextMenu());
+  } else {
+    tray.on('click', togglePopup);
+    tray.on('right-click', () => tray.popUpContextMenu(buildContextMenu()));
+  }
 
   startServer();
 
