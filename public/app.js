@@ -170,7 +170,30 @@
     for (const item of data) addItem(item, { prepend: false });
   }
 
-  // ---- WebSocket live sync ----
+  // ---- WebSocket live sync, with a polling fallback ----
+  // Some networks (particularly mobile) can't always sustain a WebSocket
+  // upgrade even when plain HTTP works fine. Rather than leaving the UI
+  // silently stale forever in that case, fall back to polling for updates
+  // while continuing to retry the WebSocket in the background — the moment
+  // it connects, polling stops and push updates take back over.
+  const WS_RETRY_MIN_MS = 1000;
+  const WS_RETRY_MAX_MS = 15000;
+  const POLL_INTERVAL_MS = 4000;
+  let wsRetryDelay = WS_RETRY_MIN_MS;
+  let pollTimer = null;
+
+  function startPolling() {
+    if (pollTimer) return;
+    pollTimer = setInterval(loadItems, POLL_INTERVAL_MS);
+  }
+
+  function stopPolling() {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+  }
+
   function connectWS() {
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     const ws = new WebSocket(`${proto}://${location.host}/ws`);
@@ -178,11 +201,15 @@
     ws.onopen = () => {
       connStatus.textContent = 'live';
       connStatus.classList.add('live');
+      wsRetryDelay = WS_RETRY_MIN_MS;
+      stopPolling();
     };
     ws.onclose = () => {
       connStatus.textContent = 'reconnecting…';
       connStatus.classList.remove('live');
-      setTimeout(connectWS, 1500);
+      startPolling();
+      setTimeout(connectWS, wsRetryDelay);
+      wsRetryDelay = Math.min(wsRetryDelay * 1.5, WS_RETRY_MAX_MS);
     };
     ws.onerror = () => ws.close();
     ws.onmessage = (ev) => {
