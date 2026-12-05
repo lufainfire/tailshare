@@ -286,15 +286,50 @@ function getTailscaleDNSName() {
   });
 }
 
+// Returns the MagicDNS hostname `tailscale serve` is actively proxying to our
+// own port, if any — i.e. the HTTPS address is confirmed to actually work
+// right now, not just theoretically available.
+function getTailscaleServeHostname(port) {
+  return new Promise((resolve) => {
+    execFile('tailscale', ['serve', 'status', '--json'], { timeout: 3000 }, (err, stdout) => {
+      if (err) return resolve(null);
+      try {
+        const status = JSON.parse(stdout);
+        const web = status?.Web || {};
+        const wantProxy = `http://localhost:${port}`;
+        for (const hostPort of Object.keys(web)) {
+          const proxy = web[hostPort]?.Handlers?.['/']?.Proxy;
+          if (proxy === wantProxy) {
+            resolve(hostPort.replace(/:\d+$/, ''));
+            return;
+          }
+        }
+        resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  });
+}
+
 async function resolveShareAddresses() {
   const tailscaleIP = await getTailscaleIPv4();
   const lanIPs = getLanIPv4s().filter((ip) => ip !== tailscaleIP);
   const dnsName = await getTailscaleDNSName();
+  const serveHostname = await getTailscaleServeHostname(PORT);
 
   const addresses = [];
+  // Prefer the HTTPS address first — and only if `tailscale serve` is
+  // confirmed to actually be proxying our port right now — since it's
+  // consistently more reliable than dialing an arbitrary app port directly
+  // (tailscaled's own connection is always warm; a fresh direct connection
+  // to a random port can stall on first contact and time out).
+  if (serveHostname) {
+    addresses.push({ label: 'Tailscale HTTPS', url: `https://${serveHostname}` });
+  }
   if (tailscaleIP) addresses.push({ label: 'Tailscale', url: `http://${tailscaleIP}:${PORT}` });
   for (const ip of lanIPs) addresses.push({ label: 'LAN', url: `http://${ip}:${PORT}` });
-  if (dnsName) {
+  if (dnsName && !serveHostname) {
     addresses.push({
       label: 'Tailscale HTTPS',
       url: `https://${dnsName}`,

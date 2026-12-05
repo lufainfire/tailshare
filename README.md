@@ -79,7 +79,12 @@ tailshare logs       # tail -f its log
 ```
 
 `up` and `show` print a QR code right in the terminal for the Android app's
-"Scan QR code" button (see below) — no typing addresses by hand.
+"Scan QR code" button (see below) — no typing addresses by hand. If
+`tailscale serve` is already running for this port (see below), the QR
+and connect-info prefer that HTTPS address over the plain Tailscale IP —
+dialing an arbitrary app port directly can stall/time out on first contact
+on some networks, while `tailscale serve`'s proxy rides on tailscaled's own
+already-warm connection and is more consistently reliable.
 
 It figures out its own location (works via the symlink above), so it
 doesn't matter where you cloned the repo. State (pid + log) lives in
