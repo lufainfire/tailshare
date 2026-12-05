@@ -101,6 +101,13 @@ function createPopup() {
     resizable: false,
     fullscreenable: false,
     skipTaskbar: true,
+    alwaysOnTop: true,
+    // 'toolbar' sets the X11 _NET_WM_WINDOW_TYPE_TOOLBAR hint on Linux,
+    // which most window managers — tiling ones (Hyprland, i3, sway)
+    // included — auto-float rather than tiling into the layout. Without
+    // this, the popup can "work" (show() succeeds, no error) while
+    // actually being invisible, tiled behind/alongside other windows.
+    ...(process.platform === 'linux' ? { type: 'toolbar' } : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -147,22 +154,19 @@ function togglePopup() {
   positionPopupNearTray(popup, trayBounds);
   popup.webContents.send('refresh');
   popup.show();
+  popup.moveTop();
   popup.focus();
+}
+
+async function openTailshare() {
+  const state = await getState();
+  if (state.primaryUrl) shell.openExternal(state.primaryUrl);
 }
 
 function buildContextMenu() {
   return Menu.buildFromTemplate([
-    {
-      label: 'Show pairing QR',
-      click: () => togglePopup(),
-    },
-    {
-      label: 'Open tailshare',
-      click: async () => {
-        const state = await getState();
-        if (state.primaryUrl) shell.openExternal(state.primaryUrl);
-      },
-    },
+    { label: 'Open tailshare', click: () => openTailshare() },
+    { label: 'Show pairing QR', click: () => togglePopup() },
     { type: 'separator' },
     { label: 'Quit', click: () => app.quit() },
   ]);
@@ -193,7 +197,7 @@ app.whenReady().then(() => {
   if (process.platform === 'linux') {
     tray.setContextMenu(buildContextMenu());
   } else {
-    tray.on('click', togglePopup);
+    tray.on('click', () => openTailshare());
     tray.on('right-click', () => tray.popUpContextMenu(buildContextMenu()));
   }
 

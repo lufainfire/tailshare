@@ -42,15 +42,15 @@ detects NixOS and uses this automatically.)
 
 ## What the tray icon does
 
-**On macOS and Windows**, left click toggles the popup (QR code, pairing
-address, "Open in browser", server status with a start/stop toggle, and a
-quit link); right click shows a small menu.
+**On macOS and Windows**: left click opens tailshare in your browser;
+right click shows a menu (Open tailshare / Show pairing QR / Quit).
 
-**On Linux**, any click shows a menu instead — AppIndicator (the protocol
+**On Linux**: any click shows that same menu — AppIndicator (the protocol
 Electron uses for Linux tray icons, what shows up in GNOME/KDE/Waybar's
 tray) has no separate "click" signal at all, by design; it only supports
-showing a menu, regardless of which mouse button you use. Pick **"Show
-pairing QR"** from that menu to get the same popup.
+showing a menu, regardless of which mouse button you use. Pick **"Open
+tailshare"** (first item) to go straight to the browser, or **"Show
+pairing QR"** for the popup.
 
 Quitting the tray app does **not** stop the tailshare server if it was
 already running — they're managed independently, same as the CLI's
@@ -58,11 +58,11 @@ already running — they're managed independently, same as the CLI's
 
 ## Tiling window manager note (Hyprland, i3, sway, …)
 
-The popup is a plain frameless window positioned near the tray icon (or
-near your cursor, on Linux tray implementations that don't report real
-icon bounds). Tiling window managers may tile it into your layout instead
-of floating it where it's positioned. If that happens, add a float rule
-for it — on Hyprland, for example:
+The popup window sets the `toolbar` window-type hint on Linux, which most
+tiling window managers (Hyprland included — verified) auto-float instead
+of tiling into the layout. If your WM doesn't respect that and the popup
+still gets tiled away instead of appearing where expected, add an
+explicit float rule — on Hyprland, for example:
 
 ```
 windowrulev2 = float, class:^(tailshare-tray)$
