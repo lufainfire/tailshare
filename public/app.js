@@ -17,6 +17,7 @@
   const qrWrap = document.getElementById('qrWrap');
   const toast = document.getElementById('toast');
   const installBtn = document.getElementById('installBtn');
+  const androidApkLink = document.getElementById('androidApkLink');
 
   const itemsById = new Map();
 
@@ -391,8 +392,14 @@
     if (isHidden && !addrList.childElementCount) {
       try {
         const res = await fetch('/api/connect-info');
-        const { addresses } = await res.json();
+        const { addresses, androidApkUrl } = await res.json();
         addrList.innerHTML = '';
+        if (androidApkUrl) {
+          androidApkLink.href = androidApkUrl;
+          androidApkLink.classList.remove('hidden');
+        } else {
+          androidApkLink.classList.add('hidden');
+        }
         const list = addresses.length ? addresses : [{ label: 'Local', url: location.origin }];
         let primaryUrl = null;
         for (const { label, url, note } of list) {

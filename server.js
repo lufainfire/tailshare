@@ -235,8 +235,8 @@ app.delete('/api/items/:id', (req, res) => {
 });
 
 app.get('/api/connect-info', async (req, res) => {
-  const addresses = await resolveShareAddresses();
-  res.json({ port: PORT, addresses });
+  const [addresses, androidApkUrl] = await Promise.all([resolveShareAddresses(), getAndroidApkUrl()]);
+  res.json({ port: PORT, addresses, androidApkUrl });
 });
 
 app.get('/api/qr.png', async (req, res) => {
@@ -256,6 +256,20 @@ function getTailscaleIPv4() {
       if (err) return resolve(null);
       const ip = stdout.trim().split('\n')[0];
       resolve(ip || null);
+    });
+  });
+}
+
+// Best-effort link to this clone's GitHub Releases APK (mirrors the same
+// derivation setup.sh uses), so the web UI's download button isn't hardcoded
+// to any one fork/owner.
+function getAndroidApkUrl() {
+  return new Promise((resolve) => {
+    execFile('git', ['remote', 'get-url', 'origin'], { cwd: __dirname, timeout: 3000 }, (err, stdout) => {
+      if (err) return resolve(null);
+      const match = stdout.trim().match(/github\.com[:/]+([^/]+)\/([^/.]+?)(\.git)?$/);
+      if (!match) return resolve(null);
+      resolve(`https://github.com/${match[1]}/${match[2]}/releases/latest/download/app-debug.apk`);
     });
   });
 }

@@ -66,7 +66,13 @@
       <p class="pairing-hint">Open one of these on the other device — same tailnet required:</p>
       <div id="addrList" class="addr-list"></div>
       <div id="qrWrap" class="qr-wrap"></div>
-      <button id="installBtn" class="link-btn hidden" type="button">Install as an app</button>
+      <div class="pairing-actions">
+        <button id="installBtn" class="link-btn hidden" type="button">Install as an app</button>
+        <a id="androidApkLink" class="link-btn hidden" href="#" target="_blank" rel="noopener">
+          <svg class="icon" width="14" height="14"><use href="#i-download" /></svg>
+          Download Android app (.apk)
+        </a>
+      </div>
     </section>
 
     <section class="composer">

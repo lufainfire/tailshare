@@ -152,6 +152,14 @@ header {
   padding: 10px;
 }
 
+.pairing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  justify-content: center;
+  margin-top: 6px;
+}
+
 /* ---- composer ---- */
 
 .composer {
