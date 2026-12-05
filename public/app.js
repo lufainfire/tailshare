@@ -38,19 +38,24 @@
 
   function fmtTime(ts) {
     const d = new Date(ts);
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
   }
 
-  function iconFor(item) {
-    if (item.kind === 'text') return '💬';
-    if (item.kind === 'folder') return '🗂️';
-    const name = item.name || '';
-    if (/\.(png|jpe?g|gif|webp|heic)$/i.test(name)) return '🖼️';
-    if (/\.(mp4|mov|mkv|webm)$/i.test(name)) return '🎬';
-    if (/\.(mp3|wav|flac|m4a)$/i.test(name)) return '🎵';
-    if (/\.(zip|tar|gz|7z|rar)$/i.test(name)) return '📦';
-    if (/\.(pdf)$/i.test(name)) return '📄';
-    return '📎';
+  function iconIdFor(item) {
+    if (item.kind === 'text') return 'i-note';
+    if (item.kind === 'folder') return 'i-folder';
+    return 'i-file';
+  }
+
+  function svgIcon(id, size = 18) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('width', size);
+    svg.setAttribute('height', size);
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', `#${id}`);
+    svg.appendChild(use);
+    return svg;
   }
 
   function renderItem(item) {
@@ -58,9 +63,12 @@
     li.className = 'item';
     li.dataset.id = item.id;
 
-    const icon = document.createElement('div');
-    icon.className = 'item-icon';
-    icon.textContent = iconFor(item);
+    const time = document.createElement('div');
+    time.className = 'item-time';
+    time.textContent = fmtTime(item.createdAt);
+
+    const icon = svgIcon(iconIdFor(item), 17);
+    icon.classList.add('item-icon');
 
     const body = document.createElement('div');
     body.className = 'item-body';
@@ -70,16 +78,17 @@
     name.textContent = item.kind === 'text' ? item.label : item.name;
     body.appendChild(name);
 
-    const meta = document.createElement('div');
-    meta.className = 'item-meta';
-    if (item.kind === 'text') {
-      meta.textContent = fmtTime(item.createdAt);
-    } else if (item.kind === 'folder') {
-      meta.textContent = `${item.fileCount} file${item.fileCount === 1 ? '' : 's'} · ${fmtSize(item.size)} · ${fmtTime(item.createdAt)}`;
-    } else {
-      meta.textContent = `${fmtSize(item.size)} · ${fmtTime(item.createdAt)}`;
+    if (item.kind === 'folder') {
+      const meta = document.createElement('div');
+      meta.className = 'item-meta';
+      meta.textContent = `${item.fileCount} file${item.fileCount === 1 ? '' : 's'}, ${fmtSize(item.size)}`;
+      body.appendChild(meta);
+    } else if (item.kind === 'file') {
+      const meta = document.createElement('div');
+      meta.className = 'item-meta';
+      meta.textContent = fmtSize(item.size);
+      body.appendChild(meta);
     }
-    body.appendChild(meta);
 
     if (item.kind === 'text') {
       const content = document.createElement('div');
@@ -95,7 +104,7 @@
       const copyBtn = document.createElement('button');
       copyBtn.className = 'icon-btn';
       copyBtn.title = 'Copy';
-      copyBtn.textContent = '📋';
+      copyBtn.appendChild(svgIcon('i-copy', 16));
       copyBtn.onclick = async () => {
         try {
           await navigator.clipboard.writeText(item.content);
@@ -109,18 +118,19 @@
       const dlBtn = document.createElement('a');
       dlBtn.className = 'icon-btn';
       dlBtn.title = 'Download';
-      dlBtn.textContent = '⬇️';
+      dlBtn.appendChild(svgIcon('i-download', 16));
       dlBtn.href = `/api/download/${item.id}`;
       actions.appendChild(dlBtn);
     }
 
     const delBtn = document.createElement('button');
     delBtn.className = 'icon-btn danger';
-    delBtn.title = 'Delete';
-    delBtn.textContent = '✕';
+    delBtn.title = 'Remove';
+    delBtn.appendChild(svgIcon('i-close', 14));
     delBtn.onclick = () => deleteItem(item.id);
     actions.appendChild(delBtn);
 
+    li.appendChild(time);
     li.appendChild(icon);
     li.appendChild(body);
     li.appendChild(actions);
@@ -375,7 +385,7 @@
           row.appendChild(top);
           if (note) {
             const noteEl = document.createElement('p');
-            noteEl.className = 'hint addr-note';
+            noteEl.className = 'addr-note';
             noteEl.textContent = note;
             row.appendChild(noteEl);
           }
@@ -391,7 +401,7 @@
           qrWrap.appendChild(img);
         }
       } catch {
-        addrList.innerHTML = '<p class="hint">Could not detect network address.</p>';
+        addrList.innerHTML = '<p class="pairing-hint">Could not detect a network address.</p>';
       }
     }
   };

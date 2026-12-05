@@ -1,6 +1,6 @@
 <resources>
-    <color name="background">#0f1115</color>
-    <color name="surface">#171a21</color>
-    <color name="accent">#34d399</color>
-    <color name="text_light">#e8eaf0</color>
+    <color name="background">#1b1d22</color>
+    <color name="surface">#202329</color>
+    <color name="accent">#e2963d</color>
+    <color name="text_light">#e8e9ec</color>
 </resources>
