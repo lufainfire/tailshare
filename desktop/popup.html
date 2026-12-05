@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<style>
+  :root {
+    --bg: #1b1d22;
+    --surface: #202329;
+    --border: #363941;
+    --text: #e8e9ec;
+    --text-dim: #8c9099;
+    --accent: #e2963d;
+    --accent-ink: #2b1a06;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 13px;
+    overflow: hidden;
+    border-radius: 10px;
+  }
+  .wrap {
+    padding: 14px 16px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    height: 100vh;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .wordmark { font-weight: 600; font-size: 0.95rem; }
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+  .status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-dim);
+  }
+  .status.running { color: var(--accent); }
+  .status.running::before { background: var(--accent); }
+
+  .qr-area {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 190px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+  .qr-area img {
+    width: 170px;
+    height: 170px;
+    background: #fff;
+    border-radius: 6px;
+    padding: 8px;
+  }
+  .qr-area .placeholder {
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    text-align: center;
+    padding: 0 20px;
+  }
+
+  .url {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    text-align: center;
+    word-break: break-all;
+    margin-bottom: 12px;
+  }
+
+  button {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-family: inherit;
+    cursor: pointer;
+    margin-bottom: 8px;
+  }
+  button:hover { border-color: var(--text-dim); }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 6px;
+  }
+  .link-btn {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-size: 0.75rem;
+    cursor: pointer;
+    padding: 0;
+  }
+  .link-btn:hover { color: var(--text); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="wordmark">tailshare</span>
+      <span id="status" class="status">checking…</span>
+    </header>
+
+    <div id="qrArea" class="qr-area">
+      <span class="placeholder">Starting…</span>
+    </div>
+    <div id="url" class="url"></div>
+
+    <button id="openBtn" class="primary">Open in browser</button>
+    <button id="toggleBtn">Stop server</button>
+
+    <div class="footer">
+      <span></span>
+      <button id="quitBtn" class="link-btn">Quit tailshare</button>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

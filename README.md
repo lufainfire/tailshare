@@ -182,6 +182,14 @@ server.
 This is a debug build (unsigned release-wise, self-signed debug key) meant
 for sideloading on your own device — it isn't intended for the Play Store.
 
+## Menu bar / system tray app (Mac, Windows, Linux)
+
+There's also a small desktop tray app in [`desktop/`](desktop/) — click its
+icon for a popup with the pairing QR code and a one-click "Open in
+browser," instead of a terminal. See [`desktop/README.md`](desktop/README.md)
+for setup (NixOS needs one extra step; other platforms are just
+`npm install && npm start`).
+
 ## Security notes
 
 This app has **no authentication** — it relies on Tailscale's network-level

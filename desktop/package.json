@@ -1,0 +1,14 @@
+{
+  "name": "tailshare-tray",
+  "version": "1.0.0",
+  "description": "Menu bar / system tray companion for tailshare",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron ."
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.2.1"
+  }
+}
