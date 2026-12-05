@@ -54,6 +54,26 @@ instead of typing the IP.
 PORT=8080 npm start
 ```
 
+### Running it as a background command (`tailshare up` / `down` / `status`)
+
+`bin/tailshare` is a small wrapper that runs the server as a tracked
+background process, so you don't need to keep a terminal open:
+
+```bash
+ln -s "$(pwd)/bin/tailshare" ~/.local/bin/tailshare   # once, make sure ~/.local/bin is on your PATH
+tailshare up        # start it in the background
+tailshare status     # check if it's running + show its addresses
+tailshare down       # stop it
+tailshare restart
+tailshare logs       # tail -f its log
+```
+
+It figures out its own location (works via the symlink above), so it
+doesn't matter where you cloned the repo. State (pid + log) lives in
+`~/.local/state/tailshare/`, keyed by port, so running on a different port
+(`TAILSHARE_PORT=8080 tailshare up`) never collides with your default
+instance.
+
 ## Features
 
 - **Files** — drag & drop or pick one or more files; download them from the

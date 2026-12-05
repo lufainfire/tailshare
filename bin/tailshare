@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Resolve the real path of this script (following symlinks), so this works
+# whether it's run directly or symlinked onto PATH (e.g. ~/.local/bin/tailshare).
+SCRIPT_PATH="${BASH_SOURCE[0]}"
+while [[ -L "$SCRIPT_PATH" ]]; do
+  LINK_TARGET="$(readlink "$SCRIPT_PATH")"
+  if [[ "$LINK_TARGET" = /* ]]; then
+    SCRIPT_PATH="$LINK_TARGET"
+  else
+    SCRIPT_PATH="$(dirname "$SCRIPT_PATH")/$LINK_TARGET"
+  fi
+done
+APP_DIR="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
+
+PORT="${TAILSHARE_PORT:-5390}"
+STATE_DIR="${TAILSHARE_STATE_DIR:-$HOME/.local/state/tailshare}"
+# Keyed by port so a one-off TAILSHARE_PORT=X invocation can never collide
+# with (or kill) a differently-ported instance's tracked pid.
+PID_FILE="$STATE_DIR/tailshare-$PORT.pid"
+LOG_FILE="$STATE_DIR/tailshare-$PORT.log"
+
+mkdir -p "$STATE_DIR"
+
+is_running() {
+  [[ -f "$PID_FILE" ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null
+}
+
+cmd_up() {
+  if is_running; then
+    echo "tailshare is already running (pid $(cat "$PID_FILE"))."
+    cmd_status
+    return 0
+  fi
+  rm -f "$PID_FILE"
+  # Exec node directly (what "npm start" runs anyway, per package.json) rather
+  # than going through npm, so the pid we track is the real server process —
+  # npm's wrapper process doesn't reliably forward signals to its child.
+  (
+    cd "$APP_DIR"
+    exec env PORT="$PORT" node server.js
+  ) > "$LOG_FILE" 2>&1 &
+  disown
+  echo $! > "$PID_FILE"
+
+  # Give the server a moment to bind, then report whether it actually came up.
+  # Check our own pid AND that it's answering — a port already held by some
+  # other process would make the curl check pass while our spawn died from
+  # EADDRINUSE, which would otherwise look like a false success.
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    if ! is_running; then
+      echo "tailshare failed to start — is something else already using port $PORT? Check: tailshare logs" >&2
+      rm -f "$PID_FILE"
+      return 1
+    fi
+    if curl -fs -o /dev/null "http://localhost:$PORT/"; then
+      # A bind failure (e.g. port already held by something else) can crash
+      # the process a moment after this curl happened to succeed against
+      # whatever else is on the port. Re-check after a short delay before
+      # trusting it.
+      sleep 1
+      if ! is_running; then
+        echo "tailshare failed to start — port $PORT is already in use by another process. Check: tailshare logs" >&2
+        rm -f "$PID_FILE"
+        return 1
+      fi
+      echo "tailshare started (pid $(cat "$PID_FILE"))."
+      cmd_status
+      return 0
+    fi
+    sleep 0.5
+  done
+  echo "tailshare was started but isn't responding on port $PORT yet — check logs with: tailshare logs" >&2
+  return 1
+}
+
+cmd_down() {
+  if ! is_running; then
+    echo "tailshare is not running."
+    rm -f "$PID_FILE"
+    return 0
+  fi
+  local pid
+  pid="$(cat "$PID_FILE")"
+  kill "$pid" 2>/dev/null || true
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.5
+  done
+  if kill -0 "$pid" 2>/dev/null; then
+    kill -9 "$pid" 2>/dev/null || true
+  fi
+  rm -f "$PID_FILE"
+  echo "tailshare stopped."
+}
+
+cmd_status() {
+  if is_running; then
+    echo "tailshare: running (pid $(cat "$PID_FILE"), port $PORT)"
+    local info
+    if info="$(curl -fs "http://localhost:$PORT/api/connect-info" 2>/dev/null)"; then
+      echo "$info" | node -e '
+        let data = "";
+        process.stdin.on("data", d => data += d);
+        process.stdin.on("end", () => {
+          const { addresses } = JSON.parse(data);
+          for (const a of addresses) console.log(`  [${a.label}] ${a.url}`);
+        });
+      ' 2>/dev/null || true
+    else
+      echo "  (server process is up, but not answering HTTP requests yet)"
+    fi
+  else
+    echo "tailshare: stopped"
+    if [[ -f "$PID_FILE" ]]; then rm -f "$PID_FILE"; fi
+  fi
+}
+
+cmd_restart() {
+  cmd_down
+  cmd_up
+}
+
+cmd_logs() {
+  touch "$LOG_FILE"
+  tail -n 50 -f "$LOG_FILE"
+}
+
+case "${1:-}" in
+  up) cmd_up ;;
+  down) cmd_down ;;
+  restart) cmd_restart ;;
+  status) cmd_status ;;
+  logs) cmd_logs ;;
+  *)
+    echo "Usage: tailshare {up|down|restart|status|logs}"
+    exit 1
+    ;;
+esac

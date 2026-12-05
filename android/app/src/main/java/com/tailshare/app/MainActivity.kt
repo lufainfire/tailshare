@@ -1,4 +1,4 @@
-package com.lufa.tailshare
+package com.tailshare.app
 
 import android.annotation.SuppressLint
 import android.app.AlertDialog

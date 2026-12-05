@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.lufa.tailshare"
+    namespace = "com.tailshare.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.lufa.tailshare"
+        applicationId = "com.tailshare.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

@@ -1,4 +1,4 @@
-package com.lufa.tailshare
+package com.tailshare.app
 
 import android.content.Intent
 import android.net.Uri
