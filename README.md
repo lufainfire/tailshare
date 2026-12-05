@@ -16,7 +16,7 @@ over your tailnet and from any browser.
   both, over a live WebSocket connection — download files/folders, or tap
   to copy text/passcodes.
 - Items live only in memory + a local `data/` folder on the host machine.
-  Delete them with the ✕ button, or just restart the server to clear
+  Remove one with its ✕ button, or just restart the server to clear
   everything.
 
 ## Requirements
@@ -26,6 +26,15 @@ over your tailnet and from any browser.
   devices (computer + phone), on the same tailnet.
 
 ## Setup
+
+Quickest path — this installs dependencies, links the `tailshare` command
+(see below) onto your `PATH`, and prints next steps:
+
+```bash
+./setup.sh
+```
+
+Or do it by hand:
 
 ```bash
 npm install
@@ -125,10 +134,13 @@ app (not the PWA above) that wraps the web UI in a WebView and additionally
 registers as a native **share target**, so Android's share sheet can send
 files/text to tailshare without needing HTTPS or a PWA install at all.
 
-### Building the APK
+### Getting the APK
 
-Requires a JDK (17+) and the Android SDK (command-line tools are enough —
-Android Studio isn't required).
+Quickest path — no build tools needed: download the prebuilt APK from this
+repo's [latest release](../../releases/latest).
+
+To build it yourself instead (requires a JDK 17+ and the Android SDK —
+command-line tools are enough, Android Studio isn't required):
 
 ```bash
 cd android
