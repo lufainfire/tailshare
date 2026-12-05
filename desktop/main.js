@@ -115,7 +115,15 @@ function createPopup() {
     },
   });
   win.loadFile(path.join(__dirname, 'popup.html'));
-  win.on('blur', () => win.hide());
+  // Hide-on-blur means "dismiss when the user clicks elsewhere" on macOS/
+  // Windows, where it's reliable UX. On Linux it's a trap: most window
+  // managers (Hyprland, i3, sway, bspwm, ...) default to focus-follows-mouse,
+  // so blur fires the instant the cursor merely drifts off the window —
+  // closing it before you can even read the QR code. Only wire it up where
+  // it behaves as intended.
+  if (process.platform !== 'linux') {
+    win.on('blur', () => win.hide());
+  }
   return win;
 }
 

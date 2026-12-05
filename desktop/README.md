@@ -56,6 +56,12 @@ Quitting the tray app does **not** stop the tailshare server if it was
 already running — they're managed independently, same as the CLI's
 `up`/`down`. Use the popup's "Stop server" if you want both stopped.
 
+The popup stays open until you dismiss it yourself (click the tray icon's
+menu item again) — on Linux it deliberately does **not** close when your
+cursor merely leaves it. Most Linux window managers (Hyprland, i3, sway,
+bspwm, …) default to focus-follows-mouse, which would otherwise close it
+the instant you looked away from it, before you could scan the code.
+
 ## Tiling window manager note (Hyprland, i3, sway, …)
 
 The popup window sets the `toolbar` window-type hint on Linux, which most
