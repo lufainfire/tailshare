@@ -70,12 +70,16 @@ background process, so you don't need to keep a terminal open:
 
 ```bash
 ln -s "$(pwd)/bin/tailshare" ~/.local/bin/tailshare   # once, make sure ~/.local/bin is on your PATH
-tailshare up        # start it in the background
+tailshare up        # start it in the background (and show a QR code to pair a device)
 tailshare status     # check if it's running + show its addresses
+tailshare show       # show the pairing QR code again, any time
 tailshare down       # stop it
 tailshare restart
 tailshare logs       # tail -f its log
 ```
+
+`up` and `show` print a QR code right in the terminal for the Android app's
+"Scan QR code" button (see below) — no typing addresses by hand.
 
 It figures out its own location (works via the symlink above), so it
 doesn't matter where you cloned the repo. State (pid + log) lives in
@@ -158,10 +162,16 @@ then open tailshare on your phone and download it from the item list. Tap
 the downloaded file to install — Android will prompt to allow installing
 from that source (e.g. Chrome or Files) the first time.
 
-On first launch, the app asks for your tailshare server's address (the same
-`http://100.x.y.z:5390` Tailscale address the server prints on startup — no
-HTTPS needed for the native app). After that, any app's share sheet →
-**tailshare** sends straight to your computer.
+On first launch, the app asks for your tailshare server's address. Rather
+than typing it, tap **"Scan QR code"** and point your phone at the QR code
+your computer is showing (run `tailshare up` or `tailshare show` to display
+one in the terminal, or use "Pair a device" in the web UI) — no HTTPS needed
+for the native app. After that, any app's share sheet → **tailshare** sends
+straight to your computer.
+
+If the server address is ever wrong or unreachable, the app shows a proper
+in-app error (not a browser error page) with buttons to retry or change the
+server.
 
 This is a debug build (unsigned release-wise, self-signed debug key) meant
 for sideloading on your own device — it isn't intended for the Play Store.

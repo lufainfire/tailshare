@@ -1,22 +1,59 @@
 package com.tailshare.app
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlertDialog
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.view.View
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import com.google.android.material.appbar.MaterialToolbar
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private lateinit var errorView: View
+    private lateinit var errorMessage: TextView
+
+    private val requestCameraPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                launchQrScanner()
+            } else {
+                Toast.makeText(this, R.string.camera_permission_denied, Toast.LENGTH_LONG).show()
+            }
+        }
+
+    private val qrScanLauncher = registerForActivityResult(ScanContract()) { result ->
+        val contents = result.contents
+        if (contents == null) {
+            Toast.makeText(this, R.string.scan_cancelled, Toast.LENGTH_SHORT).show()
+            return@registerForActivityResult
+        }
+        val normalized = ServerConfig.normalize(contents)
+        if (normalized == null) {
+            Toast.makeText(this, R.string.scan_invalid, Toast.LENGTH_LONG).show()
+            return@registerForActivityResult
+        }
+        ServerConfig.set(this, normalized)
+        hideError()
+        webView.loadUrl(normalized)
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,9 +64,35 @@ class MainActivity : AppCompatActivity() {
         setSupportActionBar(toolbar)
 
         webView = findViewById(R.id.webView)
+        errorView = findViewById(R.id.errorView)
+        errorMessage = findViewById(R.id.errorMessage)
+        findViewById<Button>(R.id.errorRetryBtn).setOnClickListener {
+            hideError()
+            webView.reload()
+        }
+        findViewById<Button>(R.id.errorChangeServerBtn).setOnClickListener {
+            promptForServerUrl(firstRun = false)
+        }
+
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
-        webView.webViewClient = object : WebViewClient() {}
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                hideError()
+            }
+
+            override fun onReceivedError(
+                view: WebView,
+                request: WebResourceRequest,
+                error: WebResourceError
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request.isForMainFrame) {
+                    showError(ServerConfig.get(this@MainActivity).orEmpty())
+                }
+            }
+        }
 
         val existing = ServerConfig.get(this)
         if (existing.isNullOrBlank()) {
@@ -38,7 +101,7 @@ class MainActivity : AppCompatActivity() {
             webView.loadUrl(existing)
         }
 
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) {
                     webView.goBack()
@@ -48,6 +111,17 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    private fun showError(serverUrl: String) {
+        errorMessage.text = getString(R.string.error_cant_reach_message, serverUrl)
+        errorView.visibility = View.VISIBLE
+        webView.visibility = View.INVISIBLE
+    }
+
+    private fun hideError() {
+        errorView.visibility = View.GONE
+        webView.visibility = View.VISIBLE
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -69,6 +143,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun scanQrOrRequestPermission() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+            == PackageManager.PERMISSION_GRANTED
+        ) {
+            launchQrScanner()
+        } else {
+            requestCameraPermission.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    private fun launchQrScanner() {
+        val options = ScanOptions()
+            .setOrientationLocked(false)
+            .setPrompt(getString(R.string.scan_prompt))
+            .setBeepEnabled(false)
+        qrScanLauncher.launch(options)
+    }
+
     private fun promptForServerUrl(firstRun: Boolean) {
         val container = FrameLayout(this)
         val padding = (16 * resources.displayMetrics.density).toInt()
@@ -79,26 +171,34 @@ class MainActivity : AppCompatActivity() {
         ServerConfig.get(this)?.let { input.setText(it) }
         container.addView(input)
 
-        val dialog = AlertDialog.Builder(this)
+        val builder = AlertDialog.Builder(this)
             .setTitle(R.string.dialog_server_title)
             .setMessage(R.string.dialog_server_message)
             .setView(container)
             .setPositiveButton(R.string.action_save, null)
+            .setNeutralButton(R.string.action_scan_qr, null)
             .setCancelable(!firstRun)
+        if (!firstRun) {
+            // Must be set before show() — setting it on the builder afterwards
+            // has no effect on an already-displayed dialog.
+            builder.setNegativeButton(R.string.action_cancel, null)
+        }
 
-        val shown = dialog.show()
+        val shown = builder.show()
         shown.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val normalized = ServerConfig.normalize(input.text.toString())
             if (normalized == null) {
                 input.error = getString(R.string.error_invalid_server)
             } else {
                 ServerConfig.set(this, normalized)
+                hideError()
                 webView.loadUrl(normalized)
                 shown.dismiss()
             }
         }
-        if (!firstRun) {
-            dialog.setNegativeButton(R.string.action_cancel, null)
+        shown.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+            shown.dismiss()
+            scanQrOrRequestPermission()
         }
     }
 }

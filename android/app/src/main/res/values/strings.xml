@@ -12,4 +12,12 @@
     <string name="share_sending">Sending to tailshare…</string>
     <string name="share_success">Sent to tailshare</string>
     <string name="share_failure">Failed to send: %1$s</string>
+    <string name="action_scan_qr">Scan QR code</string>
+    <string name="action_retry">Try again</string>
+    <string name="error_cant_reach_title">Can\'t reach tailshare</string>
+    <string name="error_cant_reach_message">%1$s\n\nCheck that your computer is running tailshare and that your phone is on the same tailnet.</string>
+    <string name="scan_prompt">Point your camera at the QR code tailshare shows on your computer</string>
+    <string name="scan_cancelled">Scan cancelled</string>
+    <string name="scan_invalid">That QR code isn\'t a tailshare address</string>
+    <string name="camera_permission_denied">Camera permission is needed to scan a QR code</string>
 </resources>

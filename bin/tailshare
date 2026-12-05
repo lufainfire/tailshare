@@ -27,10 +27,37 @@ is_running() {
   [[ -f "$PID_FILE" ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null
 }
 
+# Prints a scannable terminal QR code for the primary pairing address (the
+# same one the web UI's "Pair a device" panel shows first).
+print_pairing_qr() {
+  local info primary_url
+  info="$(curl -fs "http://localhost:$PORT/api/connect-info" 2>/dev/null)" || {
+    echo "Could not reach tailshare on port $PORT to fetch an address." >&2
+    return 1
+  }
+  primary_url="$(echo "$info" | node -e '
+    let d = "";
+    process.stdin.on("data", c => d += c);
+    process.stdin.on("end", () => {
+      const { addresses } = JSON.parse(d);
+      if (addresses[0]) process.stdout.write(addresses[0].url);
+    });
+  ')"
+  if [[ -z "$primary_url" ]]; then
+    echo "Could not determine an address to show a QR code for." >&2
+    return 1
+  fi
+  echo ""
+  echo "Scan this on your phone to open tailshare at: $primary_url"
+  echo ""
+  node "$APP_DIR/bin/print-qr.js" "$primary_url"
+}
+
 cmd_up() {
   if is_running; then
     echo "tailshare is already running (pid $(cat "$PID_FILE"))."
     cmd_status
+    print_pairing_qr
     return 0
   fi
   rm -f "$PID_FILE"
@@ -67,6 +94,7 @@ cmd_up() {
       fi
       echo "tailshare started (pid $(cat "$PID_FILE"))."
       cmd_status
+      print_pairing_qr
       return 0
     fi
     sleep 0.5
@@ -127,14 +155,23 @@ cmd_logs() {
   tail -n 50 -f "$LOG_FILE"
 }
 
+cmd_show() {
+  if ! is_running; then
+    echo "tailshare is not running. Start it first: tailshare up" >&2
+    return 1
+  fi
+  print_pairing_qr
+}
+
 case "${1:-}" in
   up) cmd_up ;;
   down) cmd_down ;;
   restart) cmd_restart ;;
   status) cmd_status ;;
   logs) cmd_logs ;;
+  show) cmd_show ;;
   *)
-    echo "Usage: tailshare {up|down|restart|status|logs}"
+    echo "Usage: tailshare {up|down|restart|status|logs|show}"
     exit 1
     ;;
 esac
