@@ -16,6 +16,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /** Invisible activity: receives Android's share sheet and forwards the content straight
@@ -79,36 +80,48 @@ class ShareReceiverActivity : ComponentActivity() {
 
     private fun send(serverUrl: String, streams: List<Uri>, text: String?, title: String?) {
         val bodyBuilder = MultipartBody.Builder().setType(MultipartBody.FORM)
-
         val tempFiles = mutableListOf<File>()
-        for (uri in streams) {
-            val (name, mime) = queryNameAndType(uri)
-            val tempFile = File.createTempFile("share", null, cacheDir)
-            tempFiles += tempFile
-            contentResolver.openInputStream(uri)?.use { input ->
-                tempFile.outputStream().use { output -> input.copyTo(output) }
+        try {
+            var filesAdded = 0
+            for (uri in streams) {
+                // openInputStream can return null (revoked permission, dead
+                // provider, etc.) — skip that file rather than silently
+                // attaching an empty 0-byte placeholder under its real name.
+                val input = contentResolver.openInputStream(uri) ?: continue
+                val (name, mime) = queryNameAndType(uri)
+                val tempFile = File.createTempFile("share", null, cacheDir)
+                tempFiles += tempFile
+                input.use { stream -> tempFile.outputStream().use { output -> stream.copyTo(output) } }
+                val mediaType = (mime ?: "application/octet-stream").toMediaTypeOrNull()
+                bodyBuilder.addFormDataPart("files", name, tempFile.asRequestBody(mediaType))
+                filesAdded++
             }
-            val mediaType = (mime ?: "application/octet-stream").toMediaTypeOrNull()
-            bodyBuilder.addFormDataPart("files", name, tempFile.asRequestBody(mediaType))
-        }
 
-        if (streams.isEmpty() && !text.isNullOrBlank()) {
-            bodyBuilder.addFormDataPart("text", text)
-            if (!title.isNullOrBlank()) bodyBuilder.addFormDataPart("title", title)
-        }
-
-        val request = Request.Builder()
-            .url("$serverUrl/share-target")
-            .post(bodyBuilder.build())
-            .build()
-
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw java.io.IOException("HTTP ${response.code}")
+            if (filesAdded == 0 && !text.isNullOrBlank()) {
+                bodyBuilder.addFormDataPart("text", text)
+                if (!title.isNullOrBlank()) bodyBuilder.addFormDataPart("title", title)
             }
-        }
 
-        tempFiles.forEach { it.delete() }
+            if (filesAdded == 0 && text.isNullOrBlank()) {
+                throw IOException("Nothing to share")
+            }
+
+            val request = Request.Builder()
+                .url("$serverUrl/share-target")
+                .post(bodyBuilder.build())
+                .build()
+
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    throw IOException("HTTP ${response.code}")
+                }
+            }
+        } finally {
+            // Always clean up, including on failure — otherwise a flaky
+            // network leaves temp files behind in cacheDir on every failed
+            // share attempt, forever.
+            tempFiles.forEach { it.delete() }
+        }
     }
 
     private fun queryNameAndType(uri: Uri): Pair<String, String?> {

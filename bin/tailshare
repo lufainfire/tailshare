@@ -229,6 +229,18 @@ cmd_tray() {
   fi
   disown
   echo $! > "$TRAY_PID_FILE"
+
+  # Verify it's actually still alive before declaring success — a bad
+  # electron resolution or an immediate startup crash (missing shared
+  # libraries, broken install, etc.) would otherwise look identical to a
+  # real success here, since $! only ever reports a pid that existed at
+  # spawn time, never whether it kept running.
+  sleep 1
+  if ! tray_is_running; then
+    echo "tailshare tray failed to start — check the log: $TRAY_LOG_FILE" >&2
+    rm -f "$TRAY_PID_FILE"
+    return 1
+  fi
   echo "tailshare tray started — look for its icon in your menu bar / system tray."
   echo "Logs: $TRAY_LOG_FILE"
 }
@@ -239,7 +251,16 @@ cmd_tray_down() {
     rm -f "$TRAY_PID_FILE"
     return 0
   fi
-  kill "$(cat "$TRAY_PID_FILE")" 2>/dev/null || true
+  local pid
+  pid="$(cat "$TRAY_PID_FILE")"
+  kill "$pid" 2>/dev/null || true
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.5
+  done
+  if kill -0 "$pid" 2>/dev/null; then
+    kill -9 "$pid" 2>/dev/null || true
+  fi
   rm -f "$TRAY_PID_FILE"
   echo "tailshare tray stopped."
 }

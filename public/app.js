@@ -228,22 +228,41 @@
   }
 
   // ---- uploads ----
+  // Dropping a folder (which uploads top-level files and sub-folders as
+  // separate requests) or starting a second upload before the first one's
+  // "Done."/"Upload failed." message has faded can run uploadFiles/
+  // uploadFolder concurrently. Each call used to schedule its own
+  // unconditional "clear the status text" timeout, so an earlier upload's
+  // timer could wipe out a later upload's still-relevant message. Tagging
+  // each call with a token and only clearing if it's still the latest one
+  // fixes that.
+  let uploadStatusToken = 0;
+
+  function setUploadStatus(text, { autoClearMs } = {}) {
+    const token = ++uploadStatusToken;
+    uploadStatus.textContent = text;
+    if (autoClearMs != null) {
+      setTimeout(() => {
+        if (uploadStatusToken === token) uploadStatus.textContent = '';
+      }, autoClearMs);
+    }
+    return token;
+  }
+
   async function uploadFiles(fileArr) {
     if (!fileArr.length) return;
     const form = new FormData();
     for (const f of fileArr) form.append('files', f);
-    uploadStatus.textContent = `Uploading ${fileArr.length} file${fileArr.length > 1 ? 's' : ''}…`;
+    setUploadStatus(`Uploading ${fileArr.length} file${fileArr.length > 1 ? 's' : ''}…`);
     try {
       const res = await fetch('/api/files', { method: 'POST', body: form });
       if (!res.ok) throw new Error(await res.text());
-      uploadStatus.textContent = 'Done.';
+      setUploadStatus('Done.', { autoClearMs: 2000 });
       showToast('Sent');
     } catch (err) {
-      uploadStatus.textContent = 'Upload failed.';
+      setUploadStatus('Upload failed.', { autoClearMs: 2000 });
       showToast('Upload failed');
       console.error(err);
-    } finally {
-      setTimeout(() => { uploadStatus.textContent = ''; }, 2000);
     }
   }
 
@@ -260,18 +279,16 @@
     }
     form.append('paths', JSON.stringify(paths));
     form.append('folderName', folderName);
-    uploadStatus.textContent = `Uploading folder "${folderName}" (${fileArr.length} files)…`;
+    setUploadStatus(`Uploading folder "${folderName}" (${fileArr.length} files)…`);
     try {
       const res = await fetch('/api/folder', { method: 'POST', body: form });
       if (!res.ok) throw new Error(await res.text());
-      uploadStatus.textContent = 'Done.';
+      setUploadStatus('Done.', { autoClearMs: 2000 });
       showToast('Sent');
     } catch (err) {
-      uploadStatus.textContent = 'Upload failed.';
+      setUploadStatus('Upload failed.', { autoClearMs: 2000 });
       showToast('Upload failed');
       console.error(err);
-    } finally {
-      setTimeout(() => { uploadStatus.textContent = ''; }, 2000);
     }
   }
 

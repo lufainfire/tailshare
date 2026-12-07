@@ -30,8 +30,16 @@ done
 # Electron looks for the original libappindicator3.so.1 by name; NixOS only
 # ships the Ayatana fork (libayatana-appindicator3.so.1), which is ABI
 # compatible. Shim it under the expected name.
-SHIM_DIR="$(mktemp -d -t tailshare-tray-shim.XXXXXX)"
-trap 'rm -rf "$SHIM_DIR"' EXIT
+#
+# This directory is deliberately a fixed, reused path rather than a fresh
+# mktemp one: we exec() into the real electron binary at the end of this
+# script (see below), so there's no "script exits, trap cleans up" moment —
+# exec replaces this process rather than ending it, and the shim can't be
+# deleted *before* exec either, since Chromium dlopen()s it lazily at
+# runtime, well after this script is gone. A fresh mktemp dir each run would
+# just accumulate forever; reusing the same path means there's only ever one.
+SHIM_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/tailshare-tray/libappindicator-shim"
+mkdir -p "$SHIM_DIR"
 ayatana_lib="$(nix build "nixpkgs#libayatana-appindicator" --no-link --print-out-paths 2>/dev/null)"
 if [[ -n "$ayatana_lib" && -f "$ayatana_lib/lib/libayatana-appindicator3.so.1" ]]; then
   ln -sf "$ayatana_lib/lib/libayatana-appindicator3.so.1" "$SHIM_DIR/libappindicator3.so.1"
