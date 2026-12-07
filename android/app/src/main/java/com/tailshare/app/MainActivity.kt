@@ -1,13 +1,17 @@
 package com.tailshare.app
 
 import android.Manifest
+import android.app.Activity
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -29,6 +33,22 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var errorView: View
     private lateinit var errorMessage: TextView
+
+    // WebView doesn't show any file picker for <input type="file"> on its own —
+    // without wiring this up, "Choose files"/"Choose folder" silently do nothing.
+    private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
+
+    private val fileChooserLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val callback = fileChooserCallback
+            fileChooserCallback = null
+            val results = if (result.resultCode == Activity.RESULT_OK) {
+                WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
+            } else {
+                null
+            }
+            callback?.onReceiveValue(results)
+        }
 
     private val requestCameraPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -90,6 +110,32 @@ class MainActivity : AppCompatActivity() {
                 super.onReceivedError(view, request, error)
                 if (request.isForMainFrame) {
                     showError(ServerConfig.get(this@MainActivity).orEmpty())
+                }
+            }
+        }
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                // Replace any pending callback rather than leaking it, in case
+                // the page somehow triggers a second file picker before the
+                // first one resolved.
+                fileChooserCallback?.onReceiveValue(null)
+                fileChooserCallback = filePathCallback
+                val intent = fileChooserParams?.createIntent()
+                if (intent == null) {
+                    fileChooserCallback = null
+                    return false
+                }
+                return try {
+                    fileChooserLauncher.launch(intent)
+                    true
+                } catch (e: Exception) {
+                    fileChooserCallback = null
+                    Toast.makeText(this@MainActivity, R.string.error_no_file_picker, Toast.LENGTH_LONG).show()
+                    false
                 }
             }
         }

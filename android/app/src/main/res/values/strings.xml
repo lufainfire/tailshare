@@ -20,4 +20,5 @@
     <string name="scan_cancelled">Scan cancelled</string>
     <string name="scan_invalid">That QR code isn\'t a tailshare address</string>
     <string name="camera_permission_denied">Camera permission is needed to scan a QR code</string>
+    <string name="error_no_file_picker">Couldn\'t open a file picker on this device</string>
 </resources>
